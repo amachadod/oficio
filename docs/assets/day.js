@@ -1,4 +1,4 @@
-// Daylight: bands with a hard edge, a different shape for each app. They move for a moment when an app opens and then stay still.
+// Daylight: bands with a hard edge, a different shape for each app. Drawn on the graphics card and paused when nobody can see it.
 const FS = `#extension GL_OES_standard_derivatives:enable
 precision highp float;uniform vec2 R,P;uniform float T,B;uniform int M;uniform vec3 a,b,c;
 float sc(vec2 p){float v=0.,e=fwidth(p.x)*1.2;for(int j=0;j<3;j++){float row=floor(p.y)+1.-float(j);float x=fract(p.x+mod(row,2.)*.5)-.5;float d=length(vec2(x,p.y-row));v=mix(fract(d*2.6),v,smoothstep(.72-e,.72+e,d));}return 1.-v;}
@@ -13,10 +13,9 @@ export function day(cv, blob) {
   if (ok) { p = g.createProgram(); for (const [t, s] of [[g.VERTEX_SHADER, "attribute vec2 q;void main(){gl_Position=vec4(q,0.,1.);}"], [g.FRAGMENT_SHADER, FS]]) { const h = g.createShader(t); g.shaderSource(h, s); g.compileShader(h); if (!g.getShaderParameter(h, g.COMPILE_STATUS)) { console.warn(g.getShaderInfoLog(h)); ok = false; } else g.attachShader(p, h); } }
   if (!ok) return { set: (m, c) => { cv.style.background = blob ? "none" : `radial-gradient(circle at 76% 32%,${c[1]},${c[0]})`; } };
   g.linkProgram(p); g.useProgram(p); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); const l = g.getAttribLocation(p, "q"); g.enableVertexAttribArray(l); g.vertexAttribPointer(l, 2, g.FLOAT, false, 0, 0);
-  const u = {}; for (const n of ["R", "P", "T", "B", "M", "a", "b", "c"]) u[n] = g.getUniformLocation(p, n); const still = matchMedia("(prefers-reduced-motion:reduce)"); let begin = 0, run = 0; const REST = 3000, SETTLE = 1500;
-  const draw = (ms) => { g.uniform2f(u.R, cv.width, cv.height); g.uniform2f(u.P, 0, 0); g.uniform1f(u.T, ms / 1000); g.uniform1f(u.B, blob ? 1 : 0); g.uniform1i(u.M, mode); ["a", "b", "c"].forEach((n, i) => g.uniform3fv(u[n], rgb(C[i]))); g.drawArrays(g.TRIANGLES, 0, 3); };
-  const size = () => { const z = Math.min(devicePixelRatio || 1, 2); cv.width = Math.max(1, Math.round(cv.clientWidth * z)); cv.height = Math.max(1, Math.round(cv.clientHeight * z)); g.viewport(0, 0, cv.width, cv.height); draw(REST); };
-  const settle = () => { const me = ++run; begin = 0; const f = (ms) => { if (me !== run) return; begin ||= ms; const x = Math.min(1, (ms - begin) / SETTLE); draw(REST - 2200 * (1 - x) ** 3); if (x < 1) requestAnimationFrame(f); }; still.matches ? draw(REST) : requestAnimationFrame(f); };
-  new ResizeObserver(size).observe(cv);
-  return { set: (k, c) => { mode = k; C = c; settle(); } };
+  const u = {}; for (const n of ["R", "P", "T", "B", "M", "a", "b", "c"]) u[n] = g.getUniformLocation(p, n); const still = matchMedia("(prefers-reduced-motion:reduce)"); let seen = true, last = 0, m = [0, 0], to = [0, 0];
+  const draw = (ms) => { m = [m[0] + (to[0] - m[0]) * 0.07, m[1] + (to[1] - m[1]) * 0.07]; g.uniform2f(u.R, cv.width, cv.height); g.uniform2f(u.P, m[0], m[1]); g.uniform1f(u.T, ms / 1000); g.uniform1f(u.B, blob ? 1 : 0); g.uniform1i(u.M, mode); ["a", "b", "c"].forEach((n, i) => g.uniform3fv(u[n], rgb(C[i]))); g.drawArrays(g.TRIANGLES, 0, 3); };
+  const size = () => { const z = Math.min(devicePixelRatio || 1, 1.5); cv.width = Math.max(1, Math.round(cv.clientWidth * z)); cv.height = Math.max(1, Math.round(cv.clientHeight * z)); g.viewport(0, 0, cv.width, cv.height); draw(3000 + last); }, loop = (ms) => { if (seen && !document.hidden && !still.matches && ms - last > 30) { last = ms; draw(ms + 3000); } requestAnimationFrame(loop); };
+  new ResizeObserver(size).observe(cv); new IntersectionObserver((e) => (seen = e[0].isIntersecting)).observe(cv); if (matchMedia("(hover:hover)").matches) addEventListener("pointermove", (e) => (to = [(0.5 - e.clientX / innerWidth) * 0.16, (0.5 - e.clientY / innerHeight) * 0.16])); requestAnimationFrame(loop);
+  return { set: (k, c) => { mode = k; C = c; draw(3000 + last); } };
 }
