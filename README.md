@@ -36,6 +36,6 @@ The connections to Meta, Gmail, Linear, HubSpot and Upload-Post are written, but
 
 ## Made with
 
-One page of plain HTML, CSS and JavaScript, with no dependencies. The moving bands are drawn on the graphics card. Concept, identity, film and sound directed by Alberto Machado and made with AI assistance. The font is Host Grotesk (SIL Open Font License).
+One page of plain HTML, CSS and JavaScript, with no dependencies. The moving bands are drawn on the graphics card. Concept, identity, film and sound directed by Alberto Machado and made with AI assistance. The nine demos share one stylesheet, `docs/assets/demo.css`, and each keeps its own colour and bands. The font is Host Grotesk (SIL Open Font License).
 
 MIT licence.
